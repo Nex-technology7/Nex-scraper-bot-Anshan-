@@ -11,9 +11,9 @@ from typing import Dict, Optional
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     DateTime,
-    Enum,
     Float,
     ForeignKey,
     Index,
@@ -123,11 +123,6 @@ class User(Base):
     conversations: Mapped[list["Conversation"]] = relationship(back_populates="user")
     usage_records: Mapped[list["UsageRecord"]] = relationship(back_populates="user")
 
-    @property
-    def is_admin(self) -> bool:
-        # Populated by middleware from settings; not stored in DB.
-        return False
-
 
 class AISettings(Base):
     __tablename__ = "ai_settings"
@@ -235,7 +230,7 @@ class Payment(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    user_id: Mapped[int = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
     plan_id: Mapped[Optional[int]] = mapped_column(ForeignKey("plans.id"))
     transaction_reference: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     flutterwave_transaction_id: Mapped[Optional[str]] = mapped_column(String(128))
@@ -255,7 +250,7 @@ class PaymentSettings(Base):
     encrypted_public_key: Mapped[Optional[str]] = mapped_column(Text)
     encrypted_secret_key: Mapped[Optional[str]] = mapped_column(Text)
     encrypted_webhook_secret: Mapped[Optional[str]] = mapped_column(Text)
-    environment: Mapped[str] = mapped_column(String(8), default="test")
+    environment: Mapped[str[str] = mapped_column(String(8), default="test")
     enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -273,7 +268,7 @@ class ScrapingJob(Base):
     result_path: Mapped[Optional[str]] = mapped_column(String(1024))
     error_message: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[Optional[datetime] = mapped_column(DateTime(timezone=True))
 
     findings: Mapped[list["SecurityFinding"]] = relationship(
         back_populates="job", cascade="all, delete-orphan"
@@ -290,7 +285,7 @@ class AuthorizedTarget(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
     domain: Mapped[str] = mapped_column(String(253), nullable=False)
     verification_method: Mapped[str] = mapped_column(String(32), default="dns_txt")
-    status: Mapped[str] = mapped_column(String(16), default=AuthorizedTargetStatus.PENDING.value)
+    status: Mapped[str] = mapped_column(String(32), default=AuthorizedTargetStatus.PENDING.value)
     verification_token: Mapped[Optional[str]] = mapped_column(String(128))
     verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
