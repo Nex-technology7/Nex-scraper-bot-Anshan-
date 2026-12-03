@@ -48,7 +48,7 @@ class User(Base):
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     membership_status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
     membership_checked_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    created_at: Mapped[ = dt.datetime.utcnow] = None
     last_active: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
     subscriptions: Mapped[list["Subscription"]] = relationship(back_populates="user")
@@ -102,7 +102,6 @@ class Conversation(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     selected_model: Mapped[str | None] = mapped_column(String(128))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    # Lightweight context slots the AI engine uses to resolve "same website as before"
     active_website: Mapped[str | None] = mapped_column(String(2048))
     active_job_id: Mapped[int | None] = mapped_column(Integer)
     summary: Mapped[str | None] = mapped_column(Text)
@@ -132,16 +131,15 @@ class Plan(Base):
     __tablename__ = "plans"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)  # free|starter|pro|enterprise
+    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(64), nullable=False)
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)
     price: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     currency: Mapped[str] = mapped_column(String(8), default="NGN", nullable=False)
-    billing_period: Mapped[str] = mapped_column(String(16), default="monthly", nullable=False)  # monthly|yearly|lifetime
+    billing_period: Mapped[str] = mapped_column(String(16), default="monthly", nullable=False)
     display_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     auto_renew: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    # JSON blob: {"ai_messages_per_day": 50, "scrape_jobs_per_day": 5, ...}
     feature_limits: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
@@ -158,7 +156,7 @@ class Plan(Base):
     def set_limits(self, limits: dict) -> None:
         self.feature_limits = json.dumps(limits)
 
-    def limit(self, key: str, default: int | float | None = None):
+    def limit(self, key: str, default=None):
         return self.limits().get(key, default)
 
 
@@ -171,12 +169,12 @@ class Subscription(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     plan_id: Mapped[int] = mapped_column(ForeignKey("plans.id", ondelete="RESTRICT"), nullable=False)
-    status: Mapped[str] = mapped_column(String(24), default="active", nullable=False)  # active|expired|cancelled
+    status: Mapped[str] = mapped_column(String(24), default="active", nullable=False)
     starts_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     expires_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     cancelled_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
-    granted_by: Mapped[int | None] = mapped_column(Integer)  # admin user row id if manual
+    granted_by: Mapped[int | None] = mapped_column(Integer)
 
     user: Mapped[User] = relationship(back_populates="subscriptions")
     plan: Mapped[Plan] = relationship(back_populates="subscriptions")
@@ -207,9 +205,9 @@ class Payment(Base):
     amount: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     expected_amount: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     currency: Mapped[str] = mapped_column(String(8), default="NGN", nullable=False)
-    status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)  # pending|successful|failed|reversed|cancelled
+    status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)
     verified_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
-    raw_event: Mapped[str | None] = mapped_column(Text)  # sanitized event JSON, secrets stripped
+    raw_event: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     user: Mapped[User] = relationship()
@@ -223,7 +221,7 @@ class PaymentSettings(Base):
     encrypted_public_key: Mapped[str | None] = mapped_column(Text)
     encrypted_secret_key: Mapped[str | None] = mapped_column(Text)
     encrypted_webhook_secret: Mapped[str | None] = mapped_column(Text)
-    environment: Mapped[str] = mapped_column(String(16), default="test", nullable=False)  # test|live
+    environment: Mapped[str] = mapped_column(String(16), default="test", nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_configured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
@@ -242,16 +240,16 @@ class ScrapingJob(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     target_url: Mapped[str] = mapped_column(String(2048), nullable=False)
-    job_type: Mapped[str] = mapped_column(String(32), default="scrape", nullable=False)  # scrape|crawl|recon|security|assets
-    status: Mapped[str] = mapped_column(String(24), default="queued", nullable=False)  # queued|running|completed|failed|cancelled
-    progress: Mapped[int] = mapped_column(Integer, default=0, nullable=False)  # 0-100
+    job_type: Mapped[str] = mapped_column(String(32), default="scrape", nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="queued", nullable=False)
+    progress: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     files_extracted: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     pages_scraped: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     error: Mapped[str | None] = mapped_column(Text)
     output_zip_path: Mapped[str | None] = mapped_column(String(1024))
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     started_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
-    completed_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship()
     security_findings: Mapped[list["SecurityFinding"]] = relationship(back_populates="job")
@@ -269,8 +267,8 @@ class AuthorizedTarget(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     domain: Mapped[str] = mapped_column(String(255), nullable=False)
-    verification_method: Mapped[str] = mapped_column(String(32), default="dns_txt", nullable=False)  # dns_txt|http_file|admin_approved
-    status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)  # pending|verified|rejected|expired
+    verification_method: Mapped[str] = mapped_column(String(32), default="dns_txt", nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)
     verification_token: Mapped[str | None] = mapped_column(String(255))
     verified_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
@@ -288,14 +286,14 @@ class SecurityFinding(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     job_id: Mapped[int] = mapped_column(ForeignKey("scraping_jobs.id", ondelete="CASCADE"), index=True, nullable=False)
-    severity: Mapped[str] = mapped_column(String(16), nullable=False)  # critical|high|medium|low|info
+    severity: Mapped[str] = mapped_column(String(16), nullable=False)
     finding_name: Mapped[str] = mapped_column(String(255), nullable=False)
     affected_url: Mapped[str | None] = mapped_column(String(2048))
     description: Mapped[str | None] = mapped_column(Text)
     evidence: Mapped[str | None] = mapped_column(Text)
     impact: Mapped[str | None] = mapped_column(Text)
     remediation: Mapped[str | None] = mapped_column(Text)
-    confidence: Mapped[str] = mapped_column(String(16), default="medium", nullable=False)  # high|medium|low
+    confidence: Mapped[str] = mapped_column(String(16), default="medium", nullable=False)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     job: Mapped[ScrapingJob] = relationship(back_populates="security_findings")
@@ -309,7 +307,7 @@ class SystemSetting(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     setting_key: Mapped[str] = mapped_column(String(128), unique=True, index=True, nullable=False)
-    setting_value: Mapped[str | = None] = mapped_column(Text)
+    setting_value: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
     @staticmethod
@@ -333,9 +331,9 @@ class UsageRecord(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
-    operation: Mapped[str] = mapped_column(String(64), nullable=False)  # ai_message|scrape_job|recon|security_check|file_delivery
+    operation: Mapped[str] = mapped_column(String(64), nullable=False)
     usage_amount: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
-    day: Mapped[str] = mapped_column(String(10), nullable=False)  # YYYY-MM-DD UTC, for fast daily limits
+    day: Mapped[str] = mapped_column(String(10), nullable=False)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     user: Mapped[User] = relationship(back_populates="usage_records")
