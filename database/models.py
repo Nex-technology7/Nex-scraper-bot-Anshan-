@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import enum
 from datetime import datetime, timezone
-from typing import Dict, Optional
+from typing import Optional
 
 from sqlalchemy import (
     JSON,
@@ -31,9 +31,6 @@ def utcnow() -> datetime:
 
 class Base(DeclarativeBase):
     pass
-
-
-# --- Enums ----------------------------------------------------------------------
 
 
 class MembershipStatus(str, enum.Enum):
@@ -99,9 +96,6 @@ class FindingSeverity(str, enum.Enum):
     HIGH = "high"
 
 
-# --- Core models ----------------------------------------------------------------
-
-
 class User(Base):
     __tablename__ = "users"
 
@@ -110,16 +104,12 @@ class User(Base):
     username: Mapped[Optional[str]] = mapped_column(String(64))
     first_name: Mapped[Optional[str]] = mapped_column(String(128))
     is_banned: Mapped[bool] = mapped_column(Boolean, default=False)
-    membership_status: Mapped[str] = mapped_column(
-        String(16), default=MembershipStatus.PENDING.value, index=True
-    )
+    membership_status: Mapped[str] = mapped_column(String(16), default=MembershipStatus.PENDING.value, index=True)
     membership_verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_active: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
-    subscription: Mapped[Optional["Subscription"]] = relationship(
-        back_populates="user", uselist=False
-    )
+    subscription: Mapped[Optional["Subscription"]] = relationship(back_populates="user", uselist=False)
     conversations: Mapped[list["Conversation"]] = relationship(back_populates="user")
     usage_records: Mapped[list["UsageRecord"]] = relationship(back_populates="user")
 
@@ -163,9 +153,7 @@ class Conversation(Base):
 
     user: Mapped["User"] = relationship(back_populates="conversations")
     messages: Mapped[list["Message"]] = relationship(
-        back_populates="conversation",
-        order_by="Message.id",
-        cascade="all, delete-orphan",
+        back_populates="conversation", order_by="Message.id", cascade="all, delete-orphan"
     )
 
 
@@ -173,9 +161,7 @@ class Message(Base):
     __tablename__ = "messages"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    conversation_id: Mapped[int] = mapped_column(
-        ForeignKey("conversations.id"), nullable=False, index=True
-    )
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id"), nullable=False, index=True)
     role: Mapped[str] = mapped_column(String(16), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -191,10 +177,8 @@ class Plan(Base):
     description: Mapped[Optional[str]] = mapped_column(Text)
     price: Mapped[float] = mapped_column(Float, default=0.0)
     currency: Mapped[str] = mapped_column(String(8), default="NGN")
-    billing_period: Mapped[str] = mapped_column(
-        String(16), default=BillingPeriod.MONTHLY.value
-    )
-    feature_limits: Mapped[Dict] = mapped_column(JSON, default=dict)
+    billing_period: Mapped[str] = mapped_column(String(16), default=BillingPeriod.MONTHLY.value)
+    feature_limits: Mapped[dict] = mapped_column(JSON, default=dict)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     display_order: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -206,9 +190,7 @@ class Plan(Base):
 
 class Subscription(Base):
     __tablename__ = "subscriptions"
-    __table_args__ = (
-        UniqueConstraint("user_id", "plan_id", "status", name="uq_user_plan_status"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "plan_id", "status", name="uq_user_plan_status"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
@@ -250,7 +232,7 @@ class PaymentSettings(Base):
     encrypted_public_key: Mapped[Optional[str]] = mapped_column(Text)
     encrypted_secret_key: Mapped[Optional[str]] = mapped_column(Text)
     encrypted_webhook_secret: Mapped[Optional[str]] = mapped_column(Text)
-    environment: Mapped[str[str] = mapped_column(String(8), default="test")
+    environment: Mapped[str] = mapped_column(String(8), default="test")
     enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -268,24 +250,20 @@ class ScrapingJob(Base):
     result_path: Mapped[Optional[str]] = mapped_column(String(1024))
     error_message: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    completed_at: Mapped[Optional[datetime] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
-    findings: Mapped[list["SecurityFinding"]] = relationship(
-        back_populates="job", cascade="all, delete-orphan"
-    )
+    findings: Mapped[list["SecurityFinding"]] = relationship(back_populates="job", cascade="all, delete-orphan")
 
 
 class AuthorizedTarget(Base):
     __tablename__ = "authorized_targets"
-    __table_args__ = (
-        UniqueConstraint("user_id", "domain", name="uq_user_domain"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "domain", name="uq_user_domain"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
     domain: Mapped[str] = mapped_column(String(253), nullable=False)
     verification_method: Mapped[str] = mapped_column(String(32), default="dns_txt")
-    status: Mapped[str] = mapped_column(String(32), default=AuthorizedTargetStatus.PENDING.value)
+    status: Mapped[str] = mapped_column(String(16), default=AuthorizedTargetStatus.PENDING.value)
     verification_token: Mapped[Optional[str]] = mapped_column(String(128))
     verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
@@ -312,9 +290,7 @@ class SecurityFinding(Base):
 
 class SystemSetting(Base):
     __tablename__ = "system_settings"
-    __table_args__ = (
-        UniqueConstraint("setting_key", name="uq_system_setting_key"),
-    )
+    __table_args__ = (UniqueConstraint("setting_key", name="uq_system_setting_key"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     setting_key: Mapped[str] = mapped_column(String(128), nullable=False)
@@ -324,9 +300,7 @@ class SystemSetting(Base):
 
 class UsageRecord(Base):
     __tablename__ = "usage_records"
-    __table_args__ = (
-        Index("ix_usage_user_date_op", "user_id", "operation", "created_at"),
-    )
+    __table_args__ = (Index("ix_usage_user_date_op", "user_id", "operation", "created_at"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
