@@ -1,0 +1,1 @@
+Payments package: Flutterwave client, checkout, verification, webhooks, subscriptions, entitlements.
