@@ -48,7 +48,7 @@ class User(Base):
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     membership_status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
     membership_checked_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[ = dt.datetime.utcnow] = None
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     last_active: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
     subscriptions: Mapped[list["Subscription"]] = relationship(back_populates="user")
