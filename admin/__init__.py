@@ -1,0 +1,1 @@
+Admin package: dashboard, users, plans, payments, AI settings, statistics.
